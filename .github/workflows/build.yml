@@ -1,0 +1,15 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: xcodebuild -project Prism.xcodeproj -scheme Prism -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Prism.app Payload/ && zip -r Prism.ipa Payload
+      - run: gh release create "build-${{ github.run_number }}" Prism.ipa --title "Prism build ${{ github.run_number }}" --notes "Unsigned IPA" --target "${{ github.sha }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
