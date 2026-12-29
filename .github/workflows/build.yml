@@ -8,8 +8,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen
-      - run: xcodebuild -project Prism.xcodeproj -scheme Prism -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project Prism.xcodeproj -scheme Prism -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
       - run: mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Prism.app Payload/ && zip -r Prism.ipa Payload
-      - run: gh release create "build-${{ github.run_number }}" Prism.ipa --title "Prism build ${{ github.run_number }}" --notes "Unsigned IPA" --target "${{ github.sha }}"
+      - run: python3 source.py && cp App/Assets.xcassets/AppIcon.appiconset/icon.png icon.png
+      - run: gh release create "build-${{ github.run_number }}" Prism.ipa source.json icon.png --title "Prism build ${{ github.run_number }}" --notes "Unsigned IPA" --target "${{ github.sha }}"
         env:
           GH_TOKEN: ${{ github.token }}
