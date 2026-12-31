@@ -56,7 +56,7 @@ struct Songs: View {
     var body: some View {
         NavigationStack {
             List {
-                if !isSearch { YouTubeSection() }
+                if !isSearch { MixSection(); YouTubeSection() }
                 Section("On this iPhone") {
                 ForEach(shown) { t in
                 Button { player.play(t, in: shown) { library.url($0) } } label: {

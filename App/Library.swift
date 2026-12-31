@@ -23,10 +23,15 @@ private struct Lyric: Decodable { let syncedLyrics: String?, plainLyrics: String
 
 @MainActor @Observable final class Library {
     var tracks: [Track] = []
+    var mixes: [Mix] = []
     let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var index: URL { docs.appendingPathComponent("library.json") }
 
+    private var mixFile: URL { docs.appendingPathComponent("mixes.json") }
+    func saveMixes() { try? JSONEncoder().encode(mixes).write(to: mixFile, options: .atomic) }
+
     init() {
+        if let d = try? Data(contentsOf: mixFile), let m = try? JSONDecoder().decode([Mix].self, from: d) { mixes = m }
         if let d = try? Data(contentsOf: index), let t = try? JSONDecoder().decode([Track].self, from: d) { tracks = t }
     }
     func save() { try? JSONEncoder().encode(tracks).write(to: index, options: .atomic) }

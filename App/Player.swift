@@ -9,6 +9,8 @@ import UIKit
     var duration = 0.0
     private var queue: [Track] = []
     private var audio: AVAudioPlayer?
+    private var old: AVAudioPlayer?
+    private var blend: (UUID) -> Double = { _ in 0 }
     private var url: (Track) -> URL = { _ in URL(fileURLWithPath: "/") }
 
     override init() {
@@ -26,22 +28,33 @@ import UIKit
             if audio?.isPlaying == false { playing = false }
         }
         Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [unowned self] _ in
-            if playing { time = audio?.currentTime ?? 0 }
+            if playing { time = audio?.currentTime ?? 0; mixIfDue() }
         }
     }
 
-    func play(_ t: Track, in list: [Track], url: @escaping (Track) -> URL) {
-        queue = list; self.url = url; start(t)
+    func play(_ t: Track, in list: [Track], url: @escaping (Track) -> URL, blend: @escaping (UUID) -> Double = { _ in 0 }) {
+        queue = list; self.url = url; self.blend = blend; start(t)
     }
-    private func start(_ t: Track) {
-        audio?.stop()
+    private func mixIfDue() {
+        guard let id = current?.id, let i = queue.firstIndex(where: { $0.id == id }), i + 1 < queue.count else { return }
+        let seconds = min(blend(id), duration / 2)
+        if seconds > 0, duration - time <= seconds { start(queue[i + 1], fade: seconds) }
+    }
+    private func start(_ t: Track, fade: Double = 0) {
+        old?.stop()
+        if fade > 0 {
+            old = audio
+            old?.delegate = nil
+            old?.setVolume(0, fadeDuration: fade)
+        } else { audio?.stop() }
         audio = try? AVAudioPlayer(contentsOf: url(t))
         audio?.delegate = self
         current = t; time = 0; duration = audio?.duration ?? 0
+        if fade > 0 { audio?.volume = 0; audio?.setVolume(1, fadeDuration: fade) }
         resume()
     }
     func resume() { try? AVAudioSession.sharedInstance().setActive(true); playing = audio?.play() ?? false; publish() }
-    func pause() { audio?.pause(); playing = false; publish() }
+    func pause() { old?.stop(); audio?.volume = 1; audio?.pause(); playing = false; publish() }
     func toggle() { playing ? pause() : resume() }
     func seek(_ s: Double) { audio?.currentTime = s; time = s; publish() }
     func shuffle() { queue.shuffle() }
