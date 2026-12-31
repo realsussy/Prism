@@ -3,6 +3,7 @@
 Your songs, your playlists, all behind a bit of glass. Needs iOS 26 or later.
 
 ## Features
+- Playlists, with PlayMix blends between songs
 - Offline songs: import, background and lock screen playback
 - Cover art and song info (iTunes Search), lyrics (LRCLIB)
 - YouTube on Home: liked videos and playlists (Google sign-in)
